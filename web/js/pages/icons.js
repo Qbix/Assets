@@ -11,7 +11,7 @@ Q.page("Assets/icons", function () {
 		for (var i = 0; i < classes.length; i++) {
 			className = classes[i].selectorText;
 
-			if (!/^.icon-[^\s]+:before$/.test(className)) {
+			if (!/^.qp-assets-[^\s]+:before$/.test(className)) {
 				continue;
 			}
 

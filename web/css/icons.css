@@ -5,9 +5,8 @@
   font-style: normal;
 }
 
-[class^="icon-"], [class*=" icon-"] {
-  /* use !important to prevent issues with browser extensions that change fonts */
-  font-family: 'qplatform-assets' !important;
+[class^="qp-assets-"],
+[class*=" qp-assets-"] {
   speak: none;
   font-style: normal;
   font-weight: normal;
@@ -19,31 +18,36 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+[class^="qp-assets-"]:before,
+[class*=" qp-assets-"]:before {
+  /* use !important to prevent issues with browser extensions that change fonts */
+  font-family: 'qplatform-assets' !important;
+}
 
-.icon-bitcoin:before {
+.qp-assets-bitcoin:before {
   content: "\e900";
 }
-.icon-ethereum:before {
+.qp-assets-ethereum:before {
   content: "\e901";
 }
-.icon-usd:before {
+.qp-assets-usd:before {
   content: "\e902";
 }
-.icon-wallet-filled:before {
+.qp-assets-wallet-filled:before {
   content: "\f904";
 }
-.icon-wallet:before {
+.qp-assets-wallet:before {
   content: "\f905";
 }
-.icon-stack-filled:before {
+.qp-assets-stack-filled:before {
   content: "\f900";
 }
-.icon-stack:before {
+.qp-assets-stack:before {
   content: "\f901";
 }
-.icon-cart-filled:before {
+.qp-assets-cart-filled:before {
   content: "\f902";
 }
-.icon-cart:before {
+.qp-assets-cart:before {
   content: "\f903";
 }
