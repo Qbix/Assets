@@ -737,6 +737,10 @@ Q.Tool.define({
 		js: "{{Assets}}/js/tools/credits/balance.js",
 		css: "{{Assets}}/css/tools/credits/balance.css"
 	},
+	"Assets/stripe/connected": {
+		js: "{{Assets}}/js/tools/stripe/connected.js",
+		css: "{{Assets}}/css/tools/stripe/connected.css"
+	},
 	"Assets/web3/coin/presale/admin": {
 		js: [
 			"{{Assets}}/js/tools/web3/coin/presale/admin.js",

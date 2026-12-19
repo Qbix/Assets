@@ -249,7 +249,9 @@ class Assets_Payments_Stripe extends Assets_Payments implements Assets_Payments_
 		$stripe = new \Stripe\StripeClient($options['secret']);
 		$account = self::getConnectedAccount($options);
 		if ($account) {
-			if (self::connectedAccountReady($account)) {
+			$ready = self::connectedAccountReady($account);
+			self::storeConnectedAccountReadyCache($options['user']->id, $ready);
+			if ($ready) {
 				return Q::view("Assets/content/connectedAccountCreated.php", compact("method"));
 			}
 		} else {
@@ -429,6 +431,100 @@ class Assets_Payments_Stripe extends Assets_Payments implements Assets_Payments_
 	}
 
 	/**
+	 * Cached connected-account readiness for UI that should not block on Stripe.
+	 * Uses Q_Cache when a cache engine is available, and always mirrors into the session.
+	 * @method connectedAccountReadyCached
+	 * @param {integer} [$duration] Cache TTL in seconds
+	 * @return {boolean}
+	 */
+	function connectedAccountReadyCached ($duration = null) {
+		if (!isset($duration)) {
+			$duration = (int) Q_Config::get('Q', 'cache', 'duration', 600);
+		}
+		$userId = Q::ifset($this->options, 'user', 'id', null);
+		if (!$userId) {
+			return false;
+		}
+
+		$cacheKey = self::connectedAccountReadyCacheKey($userId);
+		if (Q_Cache::connected()) {
+			$found = false;
+			$cached = Q_Cache::get($cacheKey, null, $found);
+			if ($found) {
+				return (bool) $cached;
+			}
+		} else {
+			$cached = Q::ifset($_SESSION, 'Assets', 'connectedAccountReady', $userId, null);
+			if (is_array($cached)
+			&& Q::ifset($cached, 'expires', 0) >= time()
+			&& array_key_exists('ready', $cached)) {
+				return (bool) $cached['ready'];
+			}
+		}
+
+		$ready = false;
+		try {
+			$ready = (bool) $this->connectedAccountReady();
+		} catch (Exception $e) {
+			return false;
+		}
+
+		self::storeConnectedAccountReadyCache($userId, $ready, $duration);
+		return $ready;
+	}
+
+	/**
+	 * @method connectedAccountReadyCacheKey
+	 * @static
+	 * @param {string} $userId
+	 * @return {string}
+	 */
+	static function connectedAccountReadyCacheKey ($userId) {
+		return 'Assets/connectedAccountReady/' . $userId;
+	}
+
+	/**
+	 * @method storeConnectedAccountReadyCache
+	 * @static
+	 * @param {string} $userId
+	 * @param {boolean} $ready
+	 * @param {integer} [$duration]
+	 */
+	static function storeConnectedAccountReadyCache ($userId, $ready, $duration = null) {
+		if (!$userId) {
+			return;
+		}
+		if (!isset($duration)) {
+			$duration = (int) Q_Config::get('Q', 'cache', 'duration', 600);
+		}
+		$ready = (bool) $ready;
+		if (Q_Cache::connected()) {
+			Q_Cache::set(self::connectedAccountReadyCacheKey($userId), $ready, $duration);
+		}
+		$_SESSION['Assets']['connectedAccountReady'][$userId] = array(
+			'ready' => $ready,
+			'expires' => time() + $duration
+		);
+	}
+
+	/**
+	 * @method clearConnectedAccountReadyCache
+	 * @static
+	 * @param {string} $userId
+	 */
+	static function clearConnectedAccountReadyCache ($userId) {
+		if (!$userId) {
+			return;
+		}
+		if (Q_Cache::connected()) {
+			Q_Cache::clear(self::connectedAccountReadyCacheKey($userId));
+		}
+		if (isset($_SESSION['Assets']['connectedAccountReady'][$userId])) {
+			unset($_SESSION['Assets']['connectedAccountReady'][$userId]);
+		}
+	}
+
+	/**
 	 * Get connected account for user
 	 * @method getConnectedAccount
 	 * @param {array} [$options=array()] Any additional options
@@ -461,6 +557,7 @@ class Assets_Payments_Stripe extends Assets_Payments implements Assets_Payments_
 		$connectedAccount->payments = 'stripe';
 		$connectedAccount->accountId = $accountId;
 		$connectedAccount->save(true);
+		self::clearConnectedAccountReadyCache($this->options['user']->id);
 	}
 
 	/**
@@ -486,6 +583,8 @@ class Assets_Payments_Stripe extends Assets_Payments implements Assets_Payments_
 		if ($connectedAccount->retrieve()) {
 			$connectedAccount->remove();
 		}
+
+		self::clearConnectedAccountReadyCache($this->options['user']->id);
 
 		return null;
 	}

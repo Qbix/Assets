@@ -1,0 +1,8 @@
+.Assets_stripe_connected_tool[data-ready="1"] {
+	pointer-events: none;
+	background: green;
+	color: white;
+}
+.Assets_stripe_connected_tool[data-ready=""] {
+	opacity: 0.7;
+}
