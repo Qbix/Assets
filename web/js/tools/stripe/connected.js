@@ -81,8 +81,6 @@ Q.Tool.define("Assets/stripe/connected", function (options) {
 		Q.onLayout(tool.element).set(function () {
 			if (connectedAccountReady !== null) {
 				tool.setReady(connectedAccountReady);
-			} else {
-				tool.syncClickableOrigin();
 			}
 			tool.whenDisplayed();
 		}, tool);
@@ -101,28 +99,6 @@ Q.Tool.define("Assets/stripe/connected", function (options) {
 		}
 		tool.refresh();
 	},
-	syncClickableOrigin: function () {
-		var $button = this.button();
-		$button.each(function () {
-			var $btn = $(this);
-			var $container = $btn.closest(".Q_clickable_container");
-			if (!$container.length) {
-				return;
-			}
-			$container.attr("data-origin-classes", $btn.attr("class") || "");
-			var ready = $btn.attr("data-ready");
-			if (ready == null) {
-				ready = "";
-			}
-			var attrs = $container.attr("data-origin-attributes") || "";
-			if (attrs.indexOf("data-ready:") !== -1) {
-				attrs = attrs.replace(/data-ready:[^;]*;/, "data-ready:" + ready + ";");
-			} else {
-				attrs += "data-ready:" + ready + ";";
-			}
-			$container.attr("data-origin-attributes", attrs);
-		});
-	},
 	setReady: function (ready) {
 		var $button = this.button();
 		$button.removeClass("Q_working");
@@ -131,7 +107,6 @@ Q.Tool.define("Assets/stripe/connected", function (options) {
 		} else {
 			$button.attr("data-ready", ready ? "1" : "0");
 		}
-		this.syncClickableOrigin();
 	},
 	refresh: function () {
 		var tool = this;
