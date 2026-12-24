@@ -19,20 +19,27 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 	preview.state.creatable.preprocess = function (_proceed) {
 		tool.openDialog(function (dialog) {
 			var requiredParticipants = [];
-			$(".Assets_service_requiredParticipants div[data-streamName].Q_selected").each(function () {
-				requiredParticipants.push($(this).attr("data-streamName"));
+			$(".Assets_service_requiredParticipants div[data-streamType].Q_selected").each(function () {
+				requiredParticipants.push($(this).attr("data-streamType"));
 			});
+
+			var attributes = {
+				price: $("input[name=price]", dialog).val(),
+				currency: state.currency,
+				link: $("input[name=link]", dialog).val(),
+				payment: $("select[name=payment]", dialog).val(),
+				requiredParticipants: requiredParticipants
+			};
+			var related = tool.relatedParticipantSettings(dialog);
+			if (related.labels) {
+				attributes.relatedParticipantLabels = related.labels;
+				attributes.dropOff = related.dropOff;
+			}
 
 			Q.handle(_proceed, preview, [{
 				title: $("input[name=title]", dialog).val(),
 				content: $("textarea[name=description]", dialog).val(),
-				attributes: {
-					price: $("input[name=price]", dialog).val(),
-					currency: state.currency,
-					link: $("input[name=link]", dialog).val(),
-					payment: $("select[name=payment]", dialog).val(),
-					requiredParticipants: requiredParticipants
-				}
+				attributes: attributes
 			}]);
 		}, function () {
 			Q.handle(_proceed, preview, [false]);
@@ -164,10 +171,18 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 				stream.pendingFields.title = $("input[name=title]", dialog).val();
 				stream.pendingFields.content = $("textarea[name=description]", dialog).val();
 				var requiredParticipants = [];
-				$(".Assets_service_requiredParticipants div[data-streamName].Q_selected").each(function () {
-					requiredParticipants.push($(this).attr("data-streamName"));
+				$(".Assets_service_requiredParticipants div[data-streamType].Q_selected").each(function () {
+					requiredParticipants.push($(this).attr("data-streamType"));
 				});
 				stream.setAttribute('requiredParticipants', requiredParticipants);
+				var related = tool.relatedParticipantSettings(dialog);
+				if (related.labels) {
+					stream.setAttribute('relatedParticipantLabels', related.labels);
+					stream.setAttribute('dropOff', related.dropOff);
+				} else if (related.available) {
+					stream.clearAttribute('relatedParticipantLabels');
+					stream.clearAttribute('dropOff');
+				}
 				stream.setAttribute('payment', $("select[name=payment]", dialog).val());
 				stream.setAttribute('price', $("input[name=price]", dialog).val());
 				stream.setAttribute('link', $("input[name=link]", dialog).val());
@@ -182,10 +197,28 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 				price: stream.getAttribute('price'),
 				currency: stream.getAttribute('currency') || '$',
 				selectedParticipants: stream.getAttribute('requiredParticipants'),
+				relatedParticipantLabels: stream.getAttribute('relatedParticipantLabels'),
+				dropOff: stream.getAttribute('dropOff'),
 				link: stream.getAttribute('link'),
 				description: stream.fields.content
 			});
 		});
+	},
+	/**
+	 * What the organizer chose in the open dialog for the kids, pets or others a customer can register.
+	 * Only a site that has the Calendars plugin has that part of the dialog.
+	 * @method relatedParticipantSettings
+	 * @param {Element} dialog
+	 * @return {Object} {available, labels, dropOff}. labels is null when the service follows the site's default.
+	 */
+	relatedParticipantSettings: function (dialog) {
+		var element = $(".Assets_service_relatedParticipantLabels", dialog)[0];
+		var editor = element && Q.Tool.from(element, "Calendars/relatedParticipantLabels");
+		if (!editor) {
+			return {available: false, labels: null, dropOff: null};
+		}
+		var value = editor.value();
+		return {available: true, labels: value.labels, dropOff: value.dropOff};
 	},
 	openDialog: function (saveCallback, closeCallback, fields) {
 		var tool = this;
@@ -197,6 +230,14 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 				relatedParticipants[index].selected = selectedParticipants.includes(index);
 			});
 		}
+		// the editor for kids, pets or others comes from the Calendars plugin, if the site has it
+		var labelsEditor = !!Object.keys(relatedParticipants).length
+			&& !!Q.Tool.constructors["Calendars/relatedParticipantLabels"];
+		// the picker names each type by its stream type until the labels are known
+		Q.each(relatedParticipants, function (index) {
+			relatedParticipants[index].streamType = index;
+			relatedParticipants[index].label = relatedParticipants[index].label || relatedParticipants[index].streamName;
+		});
 
 		Q.Dialogs.push({
 			title: Q.getObject("services." + (tool.stream ? "Edit" : "New") + "ServiceTemplate.Title", tool.text) || "New Service",
@@ -206,6 +247,7 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 					currency: Q.getObject("currency", fields) || state.currency,
 					relatedParticipantsExists: !!Object.keys(relatedParticipants).length,
 					relatedParticipants: relatedParticipants,
+					labelsEditor: labelsEditor,
 					text: tool.text
 				}, fields)
 			},
@@ -230,9 +272,40 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 				});
 				$payment.val(payment).trigger("change");
 
-				$(".Assets_service_requiredParticipants div[data-streamName]", dialog).on(Q.Pointer.fastclick, function () {
+				$(".Assets_service_requiredParticipants div[data-streamType]", dialog).on(Q.Pointer.fastclick, function () {
 					$(this).toggleClass("Q_selected");
 				});
+
+				if (labelsEditor) {
+					var $editor = $(".Assets_service_relatedParticipantLabels", dialog);
+					$editor.tool("Calendars/relatedParticipantLabels", {
+						labels: Q.getObject("relatedParticipantLabels", fields),
+						dropOff: Q.getObject("dropOff", fields)
+					}).activate(function () {
+						var editor = this;
+						editor.inheritFrom(null, 'site');
+						// the picker names the type by the words the service uses for it
+						var name = function (labels) {
+							var words = [];
+							Q.each(labels, function (kind, row) {
+								words.push(row.plural || row.singular);
+							});
+							return words.join(", ");
+						};
+						var $type = $(".Assets_service_requiredParticipants div[data-streamType='Calendars/relatedParticipant']", dialog);
+						var own = Q.getObject("relatedParticipantLabels", fields);
+						if (own && !Q.isEmpty(own)) {
+							$type.text(name(own));
+						} else {
+							Q.req('Calendars/relatedParticipants', ['relatedParticipantLabels'], function (err, response) {
+								var set = !err && response && response.slots && response.slots.relatedParticipantLabels;
+								if (set) {
+									$type.text(name(set));
+								}
+							});
+						}
+					});
+				}
 
 				$("button[name=save]", dialog).on(Q.Pointer.fastclick, function () {
 					var $form = $(this).closest("form");
@@ -291,10 +364,11 @@ Q.Template.set("Assets/service/composer",
 			<span class="Assets_service_composer_requiredPaymentDesc">{{text.services.NewServiceTemplate.RequiredParticipantsDesc}}</span>	
 			<div class="Assets_service_requiredParticipants">
 				{{#each relatedParticipants}}
-					<div data-streamName="{{this.streamName}}" class="{{#if this.selected}}Q_selected{{/if}}">{{this.streamName}}</div>
+					<div data-streamType="{{@key}}" class="{{#if this.selected}}Q_selected{{/if}}">{{this.label}}</div>
 				{{/each}}
 			</div>
 		{{/if}}
+		{{#if labelsEditor}}<div class="Assets_service_relatedParticipantLabels"></div>{{/if}}
 		<input type="text" name="link" placeholder="{{text.services.NewServiceTemplate.LinkPlaceholder}}" value="{{link}}">
 		<textarea name="description" placeholder="{{text.services.NewServiceTemplate.DescriptionPlaceholder}}">{{description}}</textarea>
 		<button name="save" type="button" class="Q_button">{{text.services.NewServiceTemplate.SaveService}}</button>

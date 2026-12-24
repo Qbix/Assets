@@ -57,14 +57,14 @@
 	border-radius: 5px;
 	margin-bottom: 10px;
 }
-.Assets_service_composer .Assets_service_requiredParticipants div[data-streamName] {
+.Assets_service_composer .Assets_service_requiredParticipants div[data-streamType] {
 	height: 40px;
 	line-height: 38px;
 	cursor: pointer;
 	padding-left: 5px;
 	margin-bottom: 5px;
 }
-.Assets_service_composer .Assets_service_requiredParticipants div[data-streamName]:last-child {
+.Assets_service_composer .Assets_service_requiredParticipants div[data-streamType]:last-child {
 	margin-bottom: 0;
 }
 .Assets_service_composer .Assets_service_requiredParticipants > div.Q_selected {

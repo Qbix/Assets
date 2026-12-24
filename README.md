@@ -69,7 +69,7 @@ Each user has an `Assets/user/invoices` category stream. New invoices are relate
 
 ### The Pay Flow
 
-`Assets::pay()` is the unified payment method for credits and Stripe. It converts the requested amount to credits, checks the user's balance, and either deducts credits directly or triggers a real-money charge if the balance is insufficient. The method never throws — it returns an array with a `success` key.
+`Assets::pay()` is the unified payment method for credits and Stripe. It converts the requested amount to credits, checks the user's balance, and either deducts credits directly or triggers a real-money charge if the balance is insufficient. It returns an array with a `success` key, `false` when the user's credits cannot cover the price. It can still throw: the `autoCharge` and payment-intent paths do, and so does a CLI run that has no session, so a caller that must undo something after a failed payment wraps it in try/catch.
 
 Server-side steps:
 
@@ -177,6 +177,18 @@ The `connected` table stores Stripe Connect or equivalent merchant credentials, 
 `Assets_Credits::refund()` — Reverse a previous spend, adding credits back.
 
 `Assets_Credits::awardBonus()` — Grant bonus credits when a user purchases above certain thresholds (configured in `Assets.credits.bonus.bought`).
+
+### Partial Refunds and Price Adjustments
+
+A refund that gives back part of a payment while the customer stays on the paid stream uses one of the reasons in `Assets_Credits::partialRefundReasons()`: `Assets::GROUP_DISCOUNT` (`GroupDiscount`, a discount that applies once more people have joined) and `Assets::REVIEW_REFUND` (`ReviewRefund`, a refund after a review). The list can be replaced with the `Assets.credits.partialRefundReasons` config. `Assets_Credits::getPaymentsInfo()` keeps these refunds out of the payments and reports their sum as `conclusion['refunded']`. `conclusion['amount']` is everything paid since the user last left the stream, so what the user is out of pocket is `amount - refunded`. A refund with reason `LeftPaidStream` still starts a new payment period, as before.
+
+`Assets_Credits::refund()` records nothing and returns when the amount to refund is zero or less, which is what a cancellation too late for any refund produces.
+
+`Assets_Credits::pricingAdjustment($stream, $userId, $needCredits, $extra)` is an extension point for prices that depend on who is buying and when, such as early bird, membership or surge pricing. An app registers a handler for the event `Assets/credits/pricingAdjustment` under `Q/handlersAfterEvent`. The handler receives `stream`, `userId`, `needCredits` and `extra`, and sets its second argument to `array('credits' => N, 'description' => '...')`, where a positive number is a discount and a negative one a surcharge. `Assets::pay()` applies it after the plan and referral discounts. `getPaymentsInfo()` passes what the user has already paid as `extra['paid']`, so a rule that has stopped applying (an early bird that has ended) does not ask a customer who paid under it for the difference. With no handler registered the price is unchanged.
+
+`Assets_Credits::transfer()` reads the receiver's balance without the row cache. Before, a payment made earlier in the same request left a cached balance that the transfer wrote back over the payment.
+
+When a participant row already exists, the referral discount in `Assets::pay()` reads the inviter from the participant extra `Streams/invitingUserId`, which is where `Streams_Invite` stores it. It used to call a method that does not exist, the surrounding catch swallowed the error, and a user who booked again after cancelling lost every discount.
 
 ### Auto-Charging
 

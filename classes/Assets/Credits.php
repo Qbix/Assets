@@ -350,8 +350,11 @@ class Assets_Credits extends Base_Assets_Credits
 		// 3. Lock receiver stream (no second BEGIN)
 		//--------------------------------------------------------------------
 		$to_stream = self::stream($communityId, $toUserId, $communityId, true);
+		// Read the balance afresh. A cached row is the balance before any payment made earlier in
+		// this request, and adding to it would write that payment away.
 		$to_stream->retrieve('*', true, array(
-			'rollbackIfMissing' => true   // no 'begin'
+			'rollbackIfMissing' => true,   // no 'begin'
+			'ignoreCache' => true
 		));
 
 		//--------------------------------------------------------------------
@@ -702,6 +705,10 @@ class Assets_Credits extends Base_Assets_Credits
 		//--------------------------------------------------------------
 		// Post-commit refund feed
 		//--------------------------------------------------------------
+		if ($amountCredits <= 0) {
+			// a refund of nothing is only recorded, as when a cancellation is too late for any refund
+			return $transferred;
+		}
 		$text = Q_Text::get("Assets/content");
 
 		$instructions = array(
@@ -998,6 +1005,20 @@ class Assets_Credits extends Base_Assets_Credits
 		return $text;
 	}
 	/**
+	 * The reasons of refunds that give part of a payment back and leave the user on the stream.
+	 * Override with the Assets/credits/partialRefundReasons config.
+	 * @method partialRefundReasons
+	 * @static
+	 * @return {array}
+	 */
+	static function partialRefundReasons()
+	{
+		return Q_Config::get('Assets', 'credits', 'partialRefundReasons', array(
+			Assets::GROUP_DISCOUNT, Assets::REVIEW_REFUND
+		));
+	}
+
+	/**
 	 * Get information about payments for stream
 	 * @method getPaymentsInfo
 	 * @static
@@ -1006,7 +1027,9 @@ class Assets_Credits extends Base_Assets_Credits
 	 * @param {Streams_Stream|array} [$fromStream] Stream or array('publisherId' => ..., 'streamName' => ...)
 	 * @param {string} [$referrerUserId]
 	 * @throws
-	 * @return {Boolean|Object}
+	 * @return {Boolean|Object} array("rows", "conclusion"). The conclusion has "amount" (everything paid since the
+	 *  user last left the stream), "refunded" (what was given back since, while they stayed, see partialRefundReasons())
+	 *  and "fullyPaid", which compares "amount" with the price.
 	 */
 	static function getPaymentsInfo($userId, $toStream, $fromStream = null, $referrerUserId = null)
 	{
@@ -1061,6 +1084,29 @@ class Assets_Credits extends Base_Assets_Credits
 			->orderBy('insertedTime', true)
 			->fetchDbRows();
 
+		// Credits given back while the user stayed on the stream (a discount that applied later,
+		// a refund after a review). They are not payments, and leaving is not one of them.
+		$criteriaRefunded = array(
+			'toUserId' => $userId,
+			'toPublisherId' => $toPublisherId,
+			'toStreamName' => $toStreamName,
+			'fromPublisherId' => $fromPublisherId,
+			'fromStreamName' => $fromStreamName,
+			'reason' => self::partialRefundReasons()
+		);
+		if ($latestLeftPaidStream) {
+			$criteriaRefunded['insertedTime >='] = $latestLeftPaidStream;
+		}
+		$refundedRows = Assets_Credits::select()
+			->where($criteriaRefunded)
+			->ignoreCache()
+			->options(array("dontCache" => true))
+			->fetchDbRows();
+		$refunded = 0;
+		foreach ($refundedRows as $refundedRow) {
+			$refunded += $refundedRow->amount;
+		}
+
         $conclusion = array(
             "fromUserId" => $userId,
             "toUserId" => $toPublisherId,
@@ -1069,6 +1115,7 @@ class Assets_Credits extends Base_Assets_Credits
             "fromPublisherId" => $fromPublisherId,
             "fromStreamName" => $fromStreamName,
             "amount" => 0,
+            "refunded" => $refunded,
             "fullyPaid" => false
         );
 
@@ -1082,7 +1129,12 @@ class Assets_Credits extends Base_Assets_Credits
                 $payment = $stream->getAttribute("payment");
                 $discount = self::discountInfo($stream, $userId, null, $referrerUserId);
                 $paymentCredits = self::convert(Q::ifset($payment, 'amount', 0), Q::ifset($payment, 'currency', 'credits'), 'credits');
-                $totalCredits = $paymentCredits - $discount['credits'];
+                // what the user already paid counts as the price they agreed to, so a rule
+                // that no longer applies (an expired early bird) never asks for the rest
+                $pricing = self::pricingAdjustment($stream, $userId, $paymentCredits, array(
+                    'paid' => $conclusion['amount']
+                ));
+                $totalCredits = $paymentCredits - $discount['credits'] - $pricing['credits'];
                 if ($conclusion["amount"] >= $totalCredits) {
                     $conclusion["fullyPaid"] = true;
                 }
@@ -1269,6 +1321,34 @@ class Assets_Credits extends Base_Assets_Credits
 			return array('credits' => $creditsMax, 'info' => $winningInfo);
 		}
 		return $creditsMax;
+	}
+
+	/**
+	 * Extension point for pricing rules that depend on who is buying and when,
+	 * such as early bird, membership or surge pricing. An app registers a handler
+	 * under Q/handlersAfterEvent for "Assets/credits/pricingAdjustment". The handler
+	 * receives array(stream, userId, needCredits, extra) and sets its second argument,
+	 * $result, to array('credits' => number, 'description' => string).
+	 * With no handler registered the price is not adjusted.
+	 * @method pricingAdjustment
+	 * @static
+	 * @param {Streams_Stream|null} $stream The stream being paid for, or null if it
+	 *  doesn't exist yet, in which case $extra['virtual'] describes it
+	 * @param {string} $userId The user who is paying
+	 * @param {number} $needCredits The list price in credits
+	 * @param {array} [$extra] Keys the handler may use:
+	 *  "paid" (credits the user already paid for this stream),
+	 *  "virtual" (array describing a stream that doesn't exist yet)
+	 * @return {array} Keys "credits" (positive for a discount, negative for a
+	 *  surcharge) and "description"
+	 */
+	static function pricingAdjustment($stream, $userId, $needCredits, $extra = array())
+	{
+		$none = array('credits' => 0, 'description' => '');
+		$result = $none;
+		$params = @compact('stream', 'userId', 'needCredits', 'extra');
+		Q::event('Assets/credits/pricingAdjustment', $params, true, false, $result);
+		return is_array($result) ? array_merge($none, $result) : $none;
 	}
 
 	/**
