@@ -112,6 +112,7 @@ Q.Tool.define("Assets/history", function (options) {
 				}
 
 				row.amount = typeof row.amount === "number" ? row.amount.toFixed(2) : row.amount;
+				row.creditsWord = Q.Assets.Credits.word();
 
 				if (row.reason) {
 					var rowOperation = Q.getObject(["history", row.reason, row.sign], tool.text) || Q.getObject(["history", row.reason], tool.text);

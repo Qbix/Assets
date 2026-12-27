@@ -30,7 +30,26 @@
 		"ThankYouForYourPayment": "Thank you for your payment to {{call 'publisher.displayName'}}",
 		"SubscribedTo": "{{call 'user.displayName'}} subscribed to {{plan.title}}",
 		"YouSubscribedTo": "You have been subscribed to {{plan.title}}",
-		"Assets/credits/alert": "You have an alert related to your account"
+		"Assets/credits/alert": "You have an alert related to your account",
+		"ReceivedCredits": "You received {{call 'message.getInstruction' 'amount'}} {{call 'message.getInstruction' 'creditsWord'}}",
+		"SentCredits": "You sent {{call 'message.getInstruction' 'amount'}} {{call 'message.getInstruction' 'creditsWord'}}",
+		"BoughtCredits": "You bought {{call 'message.getInstruction' 'amount'}} {{call 'message.getInstruction' 'creditsWord'}}",
+		"ReceivedCreditsHeading": "{{credits}} received",
+		"SentCreditsHeading": "{{credits}} sent",
+		"BoughtCreditsHeading": "Purchase complete",
+		"RefundedCreditsHeading": "Refund issued",
+		"RefundedCredits": "You were refunded {{call 'message.getInstruction' 'amount'}} {{call 'message.getInstruction' 'creditsWord'}}",
+		"RefundedCreditsBody": "{{amount}} {{credits}} have been refunded to your account.",
+		"ReceivedCreditsFrom": "{{from}} sent you {{amount}} {{credits}}.",
+		"ReceivedCreditsNoSender": "You received {{amount}} {{credits}}.",
+		"SentCreditsTo": "You sent {{amount}} {{credits}} to {{to}}.",
+		"BoughtCreditsBody": "Your purchase of {{amount}} {{credits}} is complete.",
+		"CreditsReadyToUse": "They're ready to use in your account.",
+		"CreditsAmountLabel": "{{amount}} {{credits}}",
+		"PaymentForLabel": "For",
+		"ForStreamSuffix": "For {{title}}.",
+		"ViewYourCredits": "View your {{credits}}",
+		"ManageNotifications": "Manage your notifications"
 	},
 	"charge": {
 		"Subject": "You received a payment of {{displayAmount}} from {{call 'publisher.displayName'}} for the \"{{description}}\"",
@@ -90,6 +109,9 @@
 		}
 	},
 	"credits": {
+		"currency": {
+			"name": "credits"
+		},
 		"InviteAcceptedBy": "Invite accepted by {{invitedUserName}}",
 		"InvitedUserFilledStream": "{{invitedUserName}} filled {{FilledStreamTitle}}",
 		"ForFillingStream": "For filling {{FilledStreamTitle}}",
@@ -132,35 +154,35 @@
 		"From": "from",
 		"SeeHistory": "See payment history for {{1}}",
 		"HistoryEmpty": "No transactions yet",
-		"PaymentFor": "Sent {{amount}} credits",
-		"PaymentTo": "Sent {{amount}} credits",
-		"PaymentToUser": "Sent {{amount}} credits",
-		"CreatePaidStream": "Spent {{amount}} credits",
+		"PaymentFor": "Sent {{amount}} {{creditsWord}}",
+		"PaymentTo": "Sent {{amount}} {{creditsWord}}",
+		"PaymentToUser": "Sent {{amount}} {{creditsWord}}",
+		"CreatePaidStream": "Spent {{amount}} {{creditsWord}}",
 		"WatchClip": {
-			"+": "Earned {{amount}} credits",
-			"-": "Spent {{amount}} credits"
+			"+": "Earned {{amount}} {{creditsWord}}",
+			"-": "Spent {{amount}} {{creditsWord}}"
 		},
 		"JoinedPaidStream": {
-			"+": "Earned {{amount}} credits",
-			"-": "Spent {{amount}} credits"
+			"+": "Earned {{amount}} {{creditsWord}}",
+			"-": "Spent {{amount}} {{creditsWord}}"
 		},
 		"LeftPaidStream": {
-			"+": "Received {{amount}} credits",
-			"-": "Sent {{amount}} credits"
+			"+": "Received {{amount}} {{creditsWord}}",
+			"-": "Sent {{amount}} {{creditsWord}}"
 		},
-		"CreatedCommunity": "Spent {{amount}} credits",
-		"BoughtCredits": "Bought {{amount}} credits",
-		"BonusCredits": "Got bonus {{amount}} credits",
-		"InviteAcceptedBy": "Earned {{amount}} credits",
-		"Streams_user_firstname": "Earned {{amount}} credits",
-		"Streams_user_lastname": "Earned {{amount}} credits",
-		"Streams_user_icon": "Earned {{amount}} credits",
-		"Places_user_location": "Earned {{amount}} credits",
-		"Streams_greeting": "Earned {{amount}} credits",
-		"YouHaveCreditsToStart": "Earned {{amount}} credits",
-		"InvitedUserFilledStream": "Earned {{amount}} credits",
-		"ForFillingStream": "Earned {{amount}} credits",
-		"CreatePrivateChat": "Spent {{amount}} credits"
+		"CreatedCommunity": "Spent {{amount}} {{creditsWord}}",
+		"BoughtCredits": "Bought {{amount}} {{creditsWord}}",
+		"BonusCredits": "Got bonus {{amount}} {{creditsWord}}",
+		"InviteAcceptedBy": "Earned {{amount}} {{creditsWord}}",
+		"Streams_user_firstname": "Earned {{amount}} {{creditsWord}}",
+		"Streams_user_lastname": "Earned {{amount}} {{creditsWord}}",
+		"Streams_user_icon": "Earned {{amount}} {{creditsWord}}",
+		"Places_user_location": "Earned {{amount}} {{creditsWord}}",
+		"Streams_greeting": "Earned {{amount}} {{creditsWord}}",
+		"YouHaveCreditsToStart": "Earned {{amount}} {{creditsWord}}",
+		"InvitedUserFilledStream": "Earned {{amount}} {{creditsWord}}",
+		"ForFillingStream": "Earned {{amount}} {{creditsWord}}",
+		"CreatePrivateChat": "Spent {{amount}} {{creditsWord}}"
 	},
 	"subscriptions": {
 		"infoTitle": "Provide the Payment Information",
@@ -260,10 +282,10 @@
 			"content": "Spent {{amount}} credits"
 		},
 		"Assets/credits/sent": {
-			"content": "Sent {{amount}} credits to {{toUserName}}"
+			"content": "Sent {{amount}} {{creditsWord}} to {{toUserName}}"
 		},
 		"Assets/credits/received": {
-			"content": "Received {{amount}} credits from {{fromUserName}}"
+			"content": "Received {{amount}} {{creditsWord}} from {{fromUserName}}"
 		},
 		"Assets/credits/alert": {
 			"content": "You have insufficient credits in your account. Please visit the following <a href='{{link}}'>link</a> to purchase more credits."

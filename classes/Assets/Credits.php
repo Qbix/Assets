@@ -255,6 +255,8 @@ class Assets_Credits extends Base_Assets_Credits
 			'app' => Q::app(),
 			'operation' => '+'
 		), self::attributesSnapshot($assets_credits, $attributes));
+		$instructions['creditsWord'] = Q::ifset($text, 'credits', 'currency', 'name', 'credits');
+		$instructions['creditsWordCap'] = ucfirst($instructions['creditsWord']);
 		if ($reason == Assets::BOUGHT_CREDITS) {
 			$type = 'Assets/credits/bought';
 		} elseif ($reason == 'BonusCredits') {
@@ -409,6 +411,20 @@ class Assets_Credits extends Base_Assets_Credits
 		$instructions = self::attributesSnapshot($assets_credits, $attributes);
 		$instructions['app']    = Q::app();
 		$instructions['reason'] = self::reasonToText($reason, $instructions);
+		// The user-facing name for the currency, so an app can rename "credits"
+		// to "coins", "gold bars" etc. in one text key (Assets/content
+		// credits.currency.name) and have it flow through every notification and
+		// feed message. JS, PHP and templates all read the same key.
+		$instructions['creditsWord'] = Q::ifset($text, 'credits', 'currency', 'name', 'credits');
+		$instructions['creditsWordCap'] = ucfirst($instructions['creditsWord']);
+
+		// When the payment was for a specific (value-producing) stream, bake its
+		// title, url and icon into the message so the notification templates can
+		// render a linked stream card.
+		$instructions = array_merge($instructions, self::paidStreamInstructions(
+			Q::ifset($instructions, 'toPublisherId', null),
+			Q::ifset($instructions, 'toStreamName', null)
+		));
 
 		// Sender feed
 		$instructions['operation'] = '-';
@@ -759,8 +775,16 @@ class Assets_Credits extends Base_Assets_Credits
 			"app"       => Q::app(),
 			"reason"    => self::reasonToText($reason, $attributes),
 			"amount"    => $amountCredits,
-			"operation" => "+"
+			"operation" => "+",
+			"creditsWord" => Q::ifset($text, 'credits', 'currency', 'name', 'credits'),
+			"creditsWordCap" => ucfirst(Q::ifset($text, 'credits', 'currency', 'name', 'credits'))
 		);
+
+		// If the refund was for a specific stream, show its linked card.
+		$instructions = array_merge($instructions, self::paidStreamInstructions(
+			Q::ifset($attributes, 'toPublisherId', null),
+			Q::ifset($attributes, 'toStreamName', null)
+		));
 
 		$type    = "Assets/credits/refunded";
 		$content = Q::ifset($text, "messages", $type, "content", "Refunded {{amount}} credits");
@@ -776,6 +800,33 @@ class Assets_Credits extends Base_Assets_Credits
 		return $transferred;
 	}
 	
+	/**
+	 * Builds the title/icon/url instructions for the value-producing stream a
+	 * payment was for, so notification templates can render a linked stream card.
+	 * Fetched as the stream's publisher so the title/icon resolve regardless of
+	 * the recipient's access. Returns an empty array when there is no stream.
+	 * @method paidStreamInstructions
+	 * @static
+	 * @param {string} $publisherId
+	 * @param {string} $streamName
+	 * @return {array}
+	 */
+	static function paidStreamInstructions($publisherId, $streamName) {
+		if (!$publisherId or !$streamName) {
+			return array();
+		}
+		try {
+			$stream = Streams_Stream::fetch($publisherId, $publisherId, $streamName);
+			if ($stream) {
+				return array(
+					'streamTitle' => $stream->title,
+					'streamIcon'  => Streams::iconUrl($stream, '80'),
+					'streamUrl'   => $stream->url()
+				);
+			}
+		} catch (Exception $e) {}
+		return array();
+	}
 	/**
 	 * Fill message instructions with needed attributes
 	 * @method attributesSnapshot
