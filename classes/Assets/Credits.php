@@ -457,6 +457,50 @@ class Assets_Credits extends Base_Assets_Credits
 	 * @throws Assets_Exception_NotEnoughCredits
 	 * @return float Actual credits spent.
 	 */
+	/**
+	 * Server-side gate for a "pay credits to do X" action. The price is read
+	 * from Assets/credits/spend/<path> on the server -- never supplied by the
+	 * client -- and spent atomically. A user who is short throws
+	 * Assets_Exception_NotEnoughCredits (unless autoCharge tops them up), so the
+	 * caller can run this before the action and let the exception stop it.
+	 *
+	 * This is the non-refundable gate (the credits are spent/burned). For a
+	 * refundable charge -- paid events that can be left before they start --
+	 * use transfer() to a holder and refund() on reversal, as Calendars does.
+	 *
+	 * @method payForAction
+	 * @static
+	 * @param {string|array} $action Config key path under Assets/credits/spend,
+	 *   e.g. 'Communities/create' or array('chat','private').
+	 * @param {array} [$options]
+	 *   @param {string} [$options.userId] Payer; defaults to the logged-in user.
+	 *   @param {string} [$options.communityId] Community whose credits are used.
+	 *   @param {string} [$options.reason] Ledger reason; defaults to the action.
+	 *   @param {boolean} [$options.autoCharge=false] Top up via payment method if short.
+	 * @throws Assets_Exception_NotEnoughCredits
+	 * @return {float|null} Credits spent, or null when the action is free.
+	 */
+	static function payForAction($action, $options = array())
+	{
+		$keys = is_array($action) ? $action : array($action);
+		$args = array_merge(array('Assets', 'credits', 'spend'), $keys, array(0));
+		$cost = (int)call_user_func_array(array('Q_Config', 'get'), $args);
+		if ($cost <= 0) {
+			return null; // nothing configured for this action: it is free
+		}
+		$userId = Q::ifset($options, 'userId', null);
+		if (!$userId) {
+			$userId = Users::loggedInUser(true)->id;
+		}
+		$communityId = Q::ifset($options, 'communityId', null);
+		$reason = Q::ifset($options, 'reason', implode('/', $keys));
+		$spendOptions = array();
+		if (!empty($options['autoCharge'])) {
+			$spendOptions['autoCharge'] = true;
+		}
+		return self::spend($communityId, $cost, $reason, $userId, $spendOptions);
+	}
+
 	static function spend($communityId, $amountCredits, $reason, $fromUserId, $options = array())
 	{
 		// Normalize community
