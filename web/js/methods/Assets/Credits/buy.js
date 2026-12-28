@@ -133,6 +133,7 @@ Q.exports(function () {
 			var paymentStarted = false;
 
 			Q.Dialogs.push({
+				emoji: '💳',
 				title: title,
 				className: "Assets_credits_buy",
 				template: {
@@ -199,6 +200,7 @@ Q.exports(function () {
 			};
 
 			Q.Dialogs.push({
+				emoji: o.emoji || '💳',
 				title: o.title || Q.text.Assets.credits.BuyCredits,
 				className: 'Assets_credits_buy Assets_credits_buy_payment',
 				onActivate: function (dialog) {

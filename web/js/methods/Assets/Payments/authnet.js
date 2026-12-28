@@ -46,6 +46,7 @@ Q.exports(function(Assets, priv){
             'scrolling="yes" ' +
             '></iframe>';
         Q.Dialogs.push(Q.extend({
+            emoji: '💳',
             title: o.title,
             apply: true,
             onActivate: {

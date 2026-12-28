@@ -58,6 +58,7 @@ Q.exports(function () {
 		// and sends the tx directly on chain.
 		Q.addScript('{{Q}}/js/qrcode/qrcode.js', function () {
 			Q.Dialogs.push({
+				emoji: '📱',
 				title: 'Scan to pay',
 				onActivate: function (container) {
 					var content = container.querySelector('.Q_dialog_content');

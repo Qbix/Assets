@@ -240,6 +240,7 @@ Q.Tool.define("Assets/service/preview", ["Streams/preview"], function(options, p
 		});
 
 		Q.Dialogs.push({
+			emoji: '🛎️',
 			title: Q.getObject("services." + (tool.stream ? "Edit" : "New") + "ServiceTemplate.Title", tool.text) || "New Service",
 			template: {
 				name: "Assets/service/composer",

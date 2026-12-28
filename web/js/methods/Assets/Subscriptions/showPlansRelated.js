@@ -13,6 +13,7 @@ Q.exports(function(priv){
         }
 
         var plansRelatedDialog = Q.Dialogs.push({
+            emoji: '⭐',
             title: "Please subscribe",
             className: "Assets_subscriptions_showPlansRelated",
             onActivate: function (dialog) {
@@ -32,6 +33,7 @@ Q.exports(function(priv){
                                 var assetsPlanPreview = this;
                                 this.state.onInvoke.set(function () {
                                     var planDialog = Q.Dialogs.push({
+                                        emoji: '⭐',
                                         title: "Please subscribe",
                                         className: "Assets_subscriptions_showPlansRelated_plan",
                                         content: $("<div>").tool("Assets/plan", {

@@ -411,6 +411,7 @@
                     content += '<button name="transfer" class="Q_button">' + tool.text.NFT.Transfer + '</button>';
 
                     Q.Dialogs.push({
+                        emoji: '⚙️',
                         title: tool.text.NFT.Actions,
                         content: content,
                         className: 'Assets_NFT_update',
@@ -502,6 +503,7 @@
 
             var _openDialog = function () {
                 Q.Dialogs.push({
+                    emoji: '🎨',
                     title: tool.text.NFT.CreateNFT,
                     className: "Assets_NFT_preview_composer",
                     template: {

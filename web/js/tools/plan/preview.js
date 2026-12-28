@@ -197,6 +197,7 @@ Q.Tool.define("Assets/plan/preview", ["Streams/preview"], function(options, prev
 		fields = fields || {};
 
 		Q.Dialogs.push({
+			emoji: '🔁',
 			title: "New Subscription Plan",
 			template: {
 				name: "Assets/plan/composer",

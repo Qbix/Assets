@@ -783,6 +783,7 @@
             });
 
             Q.Dialogs.push({
+                emoji: '🎨',
                 title: isNew ? tool.text.NFT.CreateNFT : tool.text.NFT.UpdateNFT,
                 className: "Assets_NFT_preview_composer",
                 template: {

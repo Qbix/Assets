@@ -331,6 +331,7 @@ var Assets = Q.Assets = Q.plugins.Assets = Q.Method.define({
 			}
 
 			Q.Dialogs.push({
+				emoji: '🧾',
 				title: Q.text.Assets.payment.PaymentStatus,
 				className: "Assets_Payment_status",
 				content: message,

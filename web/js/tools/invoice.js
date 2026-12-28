@@ -575,6 +575,7 @@ Q.Tool.define("Assets/invoice", function (options) {
 		var t = Q.text.Assets.payment;
 
 		Q.Dialogs.push({
+			emoji: '₿',
 			title: t.PayWithBitcoin,
 			className: 'Assets_invoice_opennode_qr',
 			content: Q.Tool.prepare('div', 'Q/QR', {

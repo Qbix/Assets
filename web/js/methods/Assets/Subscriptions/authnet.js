@@ -37,6 +37,7 @@ Q.exports(function(){
                 'scrolling="yes" ' +
                 '></iframe>';
             Q.Dialogs.push(Q.extend({
+                emoji: '🔁',
                 title: o.infoTitle,
                 apply: true,
                 onActivate: {

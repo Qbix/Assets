@@ -119,6 +119,7 @@ Q.Tool.define("Assets/NFT/locked", function (options) {
 
                             $('.Assets_NFT_locked_locked', tool.element).on(Q.Pointer.fastclick, function () {
                                 Q.Dialogs.push({
+                                    emoji: '🔑',
                                     title: tool.text.NFT.locked.CustodianAddress,
                                     content: '<div class="Q_messagebox Q_big_prompt"><p>' + custodian + '</p></div>',
                                     className: 'Q_alert',
@@ -136,6 +137,7 @@ Q.Tool.define("Assets/NFT/locked", function (options) {
                 $('.Assets_NFT_locked_lockBtn', tool.element).on(Q.Pointer.fastclick, function () {
                     var state = tool.state;
                     Q.Dialogs.push({
+                        emoji: '🔒',
                         title: tool.text.NFT.locked.Lock,
                         className: "Assets_NFT_locked_lock",
                         template: {
@@ -231,6 +233,7 @@ Q.Tool.define("Assets/NFT/locked", function (options) {
                     }
 
                     Q.Dialogs.push({
+                        emoji: '🔓',
                         title: tool.text.NFT.locked.Unlock,
                         className: "Assets_NFT_locked_unlock",
                         template: {
