@@ -98,6 +98,7 @@ Q.Tool.define("Assets/NFT/sales/whitelist", function (options) {
                 
                 $('.Assets_NFT_sales_whitelist_add', tool.element).on(Q.Pointer.fastclick, function(){
                     Q.Dialogs.push({
+                            emoji: '✅',
                             title: tool.text.NFT.sales.whitelist.addToWhitelist,
                             className: "Assets_NFT_sales_whitelist_form",
                             template: {
@@ -137,6 +138,7 @@ Q.Tool.define("Assets/NFT/sales/whitelist", function (options) {
                 
                 $('.Assets_NFT_sales_whitelist_remove', tool.element).on(Q.Pointer.fastclick, function(){
                     Q.Dialogs.push({    
+                            emoji: '🚫',
                             title: tool.text.NFT.sales.whitelist.removeFromWhitelist,
                             className: "Assets_NFT_sales_whitelist_form",
                             template: {

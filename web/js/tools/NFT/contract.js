@@ -187,6 +187,7 @@
                                     $customContract.off("click").on("click", function () {
                                         $customContract.addClass("Q_working");
                                         Q.Dialogs.push({
+                                            emoji: '📜',
                                             title: tool.text.NFT.contract.CreateContract,
                                             className: "Assets_NFT_contract_create",
                                             template: {

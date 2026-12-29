@@ -85,6 +85,7 @@
                     .plugin("Q/clickable")
                     .on(Q.Pointer.fastclick, function () {
                         Q.Dialogs.push({
+                            emoji: '💸',
                             title: tool.texts.payment.PayTo.interpolate({displayName: state.displayName}),
                             className: "Assets_web3_transfer_transferTokens",
                             onActivate: function (dialog) {

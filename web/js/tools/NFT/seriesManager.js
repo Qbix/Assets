@@ -322,6 +322,7 @@
             }, tool);
 
             Q.Dialogs.push({
+                emoji: '🗂️',
                 title: isNew ? tool.text.NFT.series.CreateSeries : tool.text.NFT.series.UpdateSeries,
                 className: "Assets_NFT_series_composer",
                 template: {

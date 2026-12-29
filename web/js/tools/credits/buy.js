@@ -112,7 +112,8 @@ function (options) {
 			description: state.description || '',
 			rails: rails,
 			singleRail: rails.length === 1,
-			showWithdraw: state.showWithdraw && Users.loggedInUserId()
+			showWithdraw: state.showWithdraw && Users.loggedInUserId(),
+			creditsWord: Q.Assets.Credits.word()
 		}, function (err, html) {
 			if (err) return;
 			Q.replace(tool.element, html);
@@ -171,7 +172,7 @@ function (options) {
 			Q.Assets.Payments.stripe({
 				amount: state.amount,
 				currency: state.currency,
-				description: state.description || tool._credits + ' credits',
+				description: state.description || tool._credits + ' ' + Q.Assets.Credits.word(),
 				reason: 'credits'
 			}, function (err, data) {
 				if (err) {
@@ -221,7 +222,7 @@ function (options) {
 
 		$(tool.element).find('.Assets_pay_checkout').html(
 			'<div class="Assets_pay_status Assets_pay_status_success">'
-			+ '\u2713 ' + tool._credits + ' credits added</div>'
+			+ '\u2713 ' + tool._credits + ' ' + Q.Assets.Credits.word() + ' added</div>'
 		);
 
 		Q.req('Assets/credits', ['result'], function (err) {
@@ -248,7 +249,7 @@ function (options) {
 		tool.$('.Assets_pay_withdraw_btn').on(Q.Pointer.fastclick,
 		function () {
 			var $btn = $(this).addClass('Q_working');
-			Q.prompt('How many credits to withdraw?',
+			Q.prompt('How many ' + Q.Assets.Credits.word() + ' to withdraw?',
 			function (val) {
 				if (!val) { $btn.removeClass('Q_working'); return; }
 				Q.req('Assets/creditsWithdraw', ['result'],
@@ -303,7 +304,7 @@ Q.Template.set('Assets/credits/buy',
 '<div class="Assets_pay_header">'
 +	'<div class="Assets_pay_amount">{{amount}}</div>'
 +	'{{#unless description}}{{#if credits}}'
-+	'<div class="Assets_pay_description">{{credits}} credits</div>'
++	'<div class="Assets_pay_description">{{credits}} {{creditsWord}}</div>'
 +	'{{/if}}{{/unless}}'
 +	'{{#if description}}'
 +	'<div class="Assets_pay_description">{{description}}</div>'
@@ -326,7 +327,7 @@ Q.Template.set('Assets/credits/buy',
 +'{{#if showWithdraw}}'
 +'<div style="margin-top:16px;text-align:center">'
 +	'<button class="Assets_pay_withdraw_btn Assets_pay_button" '
-+		'style="background:#2e7d32">Withdraw credits</button>'
++		'style="background:#2e7d32">Withdraw {{creditsWord}}</button>'
 +'</div>'
 +'{{/if}}',
 { text: ['Assets/content'] }

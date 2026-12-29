@@ -293,6 +293,7 @@ return Q.promisify(function standardStripe(options, callback) {
     }
 
     var dialogOptions = {
+        emoji: options.emoji || '💳',
         title: options.title,
         className: "Assets_stripe_payment " + customClassName,
         mask: customClassName || true,

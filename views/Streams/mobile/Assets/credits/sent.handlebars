@@ -1,0 +1,1 @@
+{{interpolate notifications.SentCreditsTo to=(call 'message.getInstruction' 'toUserName') amount=(call 'message.getInstruction' 'amount') credits=(call 'message.getInstruction' 'creditsWord')}}{{#if (call 'message.getInstruction' 'streamTitle')}} {{interpolate notifications.ForStreamSuffix title=(call 'message.getInstruction' 'streamTitle')}}{{/if}}

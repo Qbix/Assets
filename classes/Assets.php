@@ -304,6 +304,7 @@ abstract class Assets extends Base_Assets
 		// -------------------------------------------------------------
 		$stream = null;
 		$discountCredits = 0;
+		$listCredits = $needCredits;
 		if ($toPublisherId && $toStreamName) {
 			try {
 				$stream = Streams_Stream::fetch($toPublisherId, $toPublisherId, $toStreamName, '*', array(
@@ -328,7 +329,15 @@ abstract class Assets extends Base_Assets
 						'userId'      => $userId
 					));
 					if ($participant->retrieve()) {
-						$referrerUserId = $participant->extra('invitingUserId');
+						// Streams_Invite stores the inviter under "Streams/invitingUserId".
+						// Streams_Participant has getExtra(), not extra(): calling extra()
+						// threw, the catch below swallowed it, and every discount was lost
+						// for anyone who already had a participant row, such as a user
+						// booking again after cancelling.
+						$referrerUserId = $participant->getExtra(
+							'Streams/invitingUserId',
+							$participant->getExtra('invitingUserId')
+						);
 					}
 				}
 
@@ -342,6 +351,13 @@ abstract class Assets extends Base_Assets
 
 				if ($discountCredits > 0) {
 					$needCredits = max(0, $needCredits - $discountCredits);
+				}
+
+				// pricing rules an app registered, such as early bird or surge
+				$pricing = Assets_Credits::pricingAdjustment($stream, $userId, $listCredits);
+				if ($pricing['credits'] != 0) {
+					$discountCredits += $pricing['credits'];
+					$needCredits = max(0, $needCredits - $pricing['credits']);
 				}
 
 			} catch (Exception $e) {
@@ -1165,6 +1181,16 @@ abstract class Assets extends Base_Assets
 	const PAYMENT_TO_USER = 'PaymentToUser';
 	const JOINED_PAID_STREAM = 'JoinedPaidStream';
 	const LEFT_PAID_STREAM = 'LeftPaidStream';
+	/**
+	 * Reason of a refund of part of a payment while the customer stays on the paid stream,
+	 * such as a discount that applies once more people have joined.
+	 * Assets_Credits::getPaymentsInfo reports these apart from the payments, as "refunded".
+	 */
+	const GROUP_DISCOUNT = 'GroupDiscount';
+	/**
+	 * Reason of a refund of part of a payment after a review, with the customer staying on the stream
+	 */
+	const REVIEW_REFUND = 'ReviewRefund';
 	const CREATED_COMMUNITY = 'CreatedCommunity';
     const BOUGHT_CREDITS = 'BoughtCredits';
 };

@@ -44,6 +44,19 @@ var Assets = Q.Assets = Q.plugins.Assets = Q.Method.define({
 	
 	Credits: Q.Method.define({
 		/**
+		 * The user-facing name for the currency (e.g. "credits", "coins",
+		 * "gold bars"), read from the Assets/content credits.currency.name text
+		 * key. One place for an app to rebrand the word across the whole UI.
+		 * Templates use the {{creditsWord}} field (pass Q.Assets.Credits.word());
+		 * title-case spots apply CSS text-transform:capitalize.
+		 * @method word
+		 * @static
+		 * @return {String}
+		 */
+		word: function () {
+			return Q.getObject('Assets.credits.currency.name', Q.text) || 'credits';
+		},
+		/**
 		 * Get the user's credits stream.
 		 * @method getStream
 		 * @static
@@ -318,6 +331,7 @@ var Assets = Q.Assets = Q.plugins.Assets = Q.Method.define({
 			}
 
 			Q.Dialogs.push({
+				emoji: '🧾',
 				title: Q.text.Assets.payment.PaymentStatus,
 				className: "Assets_Payment_status",
 				content: message,

@@ -1,0 +1,28 @@
+<div style="margin:0;padding:0;background:#f4f5f7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 0;">
+	<tr><td align="center">
+		<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+			<tr><td style="background:#1f6feb;padding:18px 28px;">
+				<span style="color:#ffffff;font-size:16px;font-weight:600;">{{interpolate notifications.SentCreditsHeading credits=(call 'message.getInstruction' 'creditsWordCap')}}</span>
+			</td></tr>
+			<tr><td style="padding:28px;">
+				<div style="font-size:32px;font-weight:700;color:#111827;line-height:1;">{{interpolate notifications.CreditsAmountLabel amount=(call 'message.getInstruction' 'amount') credits=(call 'message.getInstruction' 'creditsWord')}}</div>
+				<p style="font-size:15px;color:#374151;line-height:1.5;margin:16px 0 0;">{{interpolate notifications.SentCreditsTo to=(call 'message.getInstruction' 'toUserName') amount=(call 'message.getInstruction' 'amount') credits=(call 'message.getInstruction' 'creditsWord')}}</p>
+				{{#if (call 'message.getInstruction' 'streamTitle')}}
+				<div style="font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#9ca3af;margin:22px 0 8px;">{{notifications.PaymentForLabel}}</div>
+				<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #eceef1;border-radius:10px;"><tr>
+					{{#if (call 'message.getInstruction' 'streamIcon')}}<td width="56" style="padding:10px 0 10px 12px;vertical-align:middle;"><img src="{{call 'message.getInstruction' 'streamIcon'}}" width="44" height="44" alt="" style="display:block;border-radius:8px;"></td>{{/if}}
+					<td style="padding:10px 14px;vertical-align:middle;">{{#if (call 'message.getInstruction' 'streamUrl')}}<a href="{{call 'message.getInstruction' 'streamUrl'}}" style="font-size:15px;font-weight:600;color:#111827;text-decoration:none;">{{call 'message.getInstruction' 'streamTitle'}}</a>{{else}}<span style="font-size:15px;font-weight:600;color:#111827;">{{call 'message.getInstruction' 'streamTitle'}}</span>{{/if}}</td>
+				</tr></table>
+				{{/if}}
+				<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;"><tr><td style="border-radius:8px;background:#1f6feb;">
+					<a href="{{baseUrl}}/me/credits" style="display:inline-block;padding:11px 22px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">{{interpolate notifications.ViewYourCredits credits=(call 'message.getInstruction' 'creditsWord')}}</a>
+				</td></tr></table>
+			</td></tr>
+			<tr><td style="padding:16px 28px;border-top:1px solid #eceef1;">
+				<a href="{{baseUrl}}/Streams/participating" style="font-size:12px;color:#6b7280;text-decoration:none;">{{notifications.ManageNotifications}}</a>
+			</td></tr>
+		</table>
+	</td></tr>
+</table>
+</div>

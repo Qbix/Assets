@@ -233,6 +233,7 @@ function _Assets_invoice_preview(options, preview) {
 
 		// Show a dialog to collect invoice details
 		Q.Dialogs.push({
+			emoji: '🧾',
 			title: t.CreateInvoice || 'Create Invoice',
 			className: 'Assets_invoice_composer_dialog',
 			template: {
@@ -322,6 +323,7 @@ function _Assets_invoice_preview(options, preview) {
 		var stream = tool.stream;
 
 		Q.Dialogs.push({
+			emoji: '🧾',
 			title: stream
 				? stream.fields.title
 				: Q.text.Assets.payment.Invoice,

@@ -244,6 +244,7 @@ Q.Tool.define("Assets/plan", function(options) {
 					if ($thisPreviewElement.hasClass("Streams_related_composer")) {
 						thisStreamsPreview.state.creatable.preprocess = function (_proceed) {
 							Q.Dialogs.push({
+								emoji: '🗂️',
 								title: tool.text.subscriptions.plan.SelectDisplayType.interpolate(tool.text.types[streamType]),
 								className: "Assets_plan_select_stream",
 								content: $("<div>").tool("Streams/related", {

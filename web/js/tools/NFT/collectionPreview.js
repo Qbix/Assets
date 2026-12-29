@@ -165,6 +165,7 @@
             }, tool);
 
             Q.Dialogs.push({
+                emoji: '🖼️',
                 title: isNew ? tool.text.NFT.collections.CreateCollection : tool.text.NFT.collections.UpdateCollection,
                 className: "Assets_NFT_collection_composer",
                 template: {

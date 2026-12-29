@@ -729,6 +729,7 @@ Q.Tool.define("Assets/web3/invoice", function (options) {
 				// Desktop: show QR code dialog
 				Q.addScript('{{Q}}/js/qrcode/qrcode.js', function () {
 					Q.Dialogs.push({
+						emoji: '📱',
 						title: 'Scan to pay',
 						onActivate: function (container) {
 							var $c = $(container).find('.Q_dialog_content');

@@ -314,6 +314,38 @@
 						"Q/notice": {
 							"timeout": 60
 						}
+					},
+					"Assets/credits/received": {
+						"subject": ["Assets/content", ["notifications", "ReceivedCredits"]],
+						"body": "Assets/email/credits/received.php",
+						"mobile": "Assets/mobile/credits/received.php",
+						"Q/notice": {
+							"timeout": 60
+						}
+					},
+					"Assets/credits/sent": {
+						"subject": ["Assets/content", ["notifications", "SentCredits"]],
+						"body": "Assets/email/credits/sent.php",
+						"mobile": "Assets/mobile/credits/sent.php",
+						"Q/notice": {
+							"timeout": 60
+						}
+					},
+					"Assets/credits/bought": {
+						"subject": ["Assets/content", ["notifications", "BoughtCredits"]],
+						"body": "Assets/email/credits/bought.php",
+						"mobile": "Assets/mobile/credits/bought.php",
+						"Q/notice": {
+							"timeout": 60
+						}
+					},
+					"Assets/credits/refunded": {
+						"subject": ["Assets/content", ["notifications", "RefundedCredits"]],
+						"body": "Assets/email/credits/refunded.php",
+						"mobile": "Assets/mobile/credits/refunded.php",
+						"Q/notice": {
+							"timeout": 60
+						}
 					}
 				},
 				"syncRelations": ["from"]

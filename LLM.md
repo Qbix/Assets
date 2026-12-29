@@ -51,6 +51,32 @@ $stream = Assets_Credits::stream($communityId, $userId);
 
 **NEVER write to `assets_credits` directly — always use grant/spend/transfer/refund.** These methods maintain the journal, update the stream balance, and fire events.
 
+### Partial refunds and pricing rules
+
+```php
+// Give back part of a payment and leave the user on the stream: use a partial-refund reason
+Assets_Credits::refund($communityId, 6, Assets::GROUP_DISCOUNT, $hostUserId, $customerId, array(
+    'toPublisherId' => $eventPublisherId, 'toStreamName' => $eventName    // the stream that was paid for
+));
+// Assets::REVIEW_REFUND is the other one. Assets_Credits::partialRefundReasons() lists them,
+// and Assets.credits.partialRefundReasons replaces the list.
+
+$info = Assets_Credits::getPaymentsInfo($userId, $stream);
+$paid = $info['conclusion']['amount'];         // everything paid since the user last left the stream
+$back = $info['conclusion']['refunded'];       // partial refunds since then
+$net  = $paid - $back;
+
+// An app adjusts prices by registering a handler for this event:
+//   "Q": {"handlersAfterEvent": {"Assets/credits/pricingAdjustment": ["MyApp/after/Assets_credits_pricingAdjustment"]}}
+function MyApp_after_Assets_credits_pricingAdjustment($params, &$result)
+{
+    // $params: stream, userId, needCredits (list price), extra (extra['paid'] = credits already paid for the stream)
+    $result = array('credits' => 3, 'description' => 'Early bird');  // positive = discount, negative = surcharge
+}
+```
+
+`refund()` with an amount of zero or less records nothing. A cancellation that is too late for any refund relies on that.
+
 ---
 
 ## 2. Unified Payment — Assets::pay()
@@ -76,7 +102,7 @@ $result = Assets::pay(
     )
 );
 
-// NEVER throws — check result:
+// Returns success => false when credits are short. It can also throw on the autoCharge and intent paths:
 if ($result['success']) {
     // credits were deducted
 } else {
@@ -211,6 +237,8 @@ $service = Streams::create($asUserId, $publisherId, 'Assets/service', array(
 ));
 ```
 
+The service dialog of the `Assets/service/preview` tool has a list of the stream types a customer must register ("required participants"), taken from `Assets.service.relatedParticipants`. Each entry is a `div` with `data-streamType` (the stream type, such as `Calendars/relatedParticipant`) and is labelled with the entry's `label`, which is the stream type name when none is given. When a tool `Calendars/relatedParticipantLabels` is registered and the config has an entry, the dialog also shows that tool, so the service can name and price its related participants and set `dropOff`; it saves them as the attributes `relatedParticipantLabels` and `dropOff`. The picker's entry then reads the plural names of the service's own set, or the site default.
+
 ---
 
 ## 7. Credit Grants for User Actions
@@ -341,7 +369,7 @@ Assets.Credits.getStream(function (stream) {
 | Wrong | Right |
 |-------|-------|
 | Writing to `assets_credits` table directly | Use `Assets_Credits::grant/spend/transfer/refund` — maintains journal + stream |
-| `Assets::pay()` and checking for exceptions | `pay()` never throws — check `$result['success']` |
+| `Assets::pay()` and checking only `$result['success']` | `pay()` returns `success => false` when the user cannot cover the price, and it can still throw: the `autoCharge` and payment-intent paths throw, and so does a CLI run that has no session. Wrap it in try/catch where a failed payment must be undone |
 | Calculating credit totals manually | Balance is `Assets_Credits::amount()` or stream attribute `amount` |
 | Stripe charge without `setup_future_usage` | Auto-charge only works if first checkout used `'off_session'` |
 | Using `Assets_Credits::spend()` for user-to-user | Use `Assets_Credits::transfer()` — creates both debit and credit entries |
@@ -446,6 +474,7 @@ Assets.credits.bonus.bought = {50000:5000,...}  — bonus tiers
 Assets.credits.grant.*                         — credits for user actions
 Assets.credits.spend.*                         — credit costs per operation
 Assets.credits.buyLink                         — URL for buying credits
+Assets.credits.partialRefundReasons            — refund reasons that leave the user on the stream (default GroupDiscount, ReviewRefund)
 Assets.payments.stripe.jsLibrary               — Stripe.js URL
 Assets.payments.reasons.*                      — payment reason configs
 Assets.charges.simulate.failed                 — simulate failed charges (testing)
