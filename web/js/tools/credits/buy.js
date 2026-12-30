@@ -248,25 +248,12 @@ function (options) {
 
 		tool.$('.Assets_pay_withdraw_btn').on(Q.Pointer.fastclick,
 		function () {
-			var $btn = $(this).addClass('Q_working');
-			Q.prompt('How many ' + Q.Assets.Credits.word() + ' to withdraw?',
-			function (val) {
-				if (!val) { $btn.removeClass('Q_working'); return; }
-				Q.req('Assets/creditsWithdraw', ['result'],
-				function (err, response) {
-					$btn.removeClass('Q_working');
-					var msg = Q.firstErrorMessage(
-						err, response && response.errors
-					);
-					if (msg) return Q.alert(msg);
-					Q.handle(state.onWithdraw, tool,
-						[response.slots.result]);
+			Q.Assets.Credits.withdraw({
+				onWithdraw: function (rail, result) {
+					Q.handle(state.onWithdraw, tool, [result]);
 					tool.refresh();
-				}, {
-					method: 'post',
-					fields: { credits: parseInt(val) }
-				});
-			}, { placeholder: 'Credits' });
+				}
+			});
 		});
 	}
 });
