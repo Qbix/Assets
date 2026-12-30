@@ -1,0 +1,215 @@
+/* Assets/credits/withdraw — credit withdrawal tool */
+
+.Assets_withdraw {
+  --withdraw-bg: var(--Assets-color-surface, #fff);
+  --withdraw-text: var(--Assets-color-text, #222);
+  --withdraw-muted: var(--Assets-color-muted, #777);
+  --withdraw-accent: var(--Assets-color-accent, #4A90D9);
+  --withdraw-border: var(--Assets-color-border, #e0e0e0);
+  --withdraw-radius: var(--Assets-radius, 8px);
+  --withdraw-success: #2e7d32;
+  --withdraw-danger: #c62828;
+
+  font-family: system-ui, -apple-system, sans-serif;
+  max-width: 400px;
+  margin: 0 auto;
+  color: var(--withdraw-text);
+}
+
+/* Header */
+.Assets_withdraw_header {
+  text-align: center;
+  padding: 16px 0 12px;
+}
+
+.Assets_withdraw_balance_label {
+  font-size: 13px;
+  color: var(--withdraw-muted);
+  margin-bottom: 4px;
+}
+
+.Assets_withdraw_balance {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Amount form */
+.Assets_withdraw_form {
+  padding: 0 4px;
+  margin-bottom: 12px;
+}
+
+.Assets_withdraw_input_wrap {
+  position: relative;
+}
+
+.Assets_withdraw_input {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--withdraw-border);
+  border-radius: var(--withdraw-radius);
+  background: var(--withdraw-bg);
+  color: var(--withdraw-text);
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.15s;
+  box-sizing: border-box;
+}
+
+.Assets_withdraw_input:focus {
+  border-color: var(--withdraw-accent);
+}
+
+.Assets_withdraw_input::placeholder {
+  color: var(--withdraw-muted);
+  font-size: 14px;
+}
+
+/* Hide number input spinners */
+.Assets_withdraw_input::-webkit-inner-spin-button,
+.Assets_withdraw_input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.Assets_withdraw_input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.Assets_withdraw_estimate {
+  font-size: 13px;
+  color: var(--withdraw-muted);
+  min-height: 20px;
+  margin-top: 4px;
+  padding-left: 2px;
+}
+
+/* Rail picker */
+.Assets_withdraw_rails {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+  margin-bottom: 12px;
+}
+
+.Assets_withdraw_rail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--withdraw-border);
+  border-radius: var(--withdraw-radius);
+  background: var(--withdraw-bg);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.Assets_withdraw_rail:hover {
+  border-color: var(--withdraw-accent);
+}
+
+.Assets_withdraw_rail.Assets_withdraw_rail_selected {
+  border-color: var(--withdraw-accent);
+  box-shadow: 0 0 0 1px var(--withdraw-accent);
+}
+
+.Assets_withdraw_rail_icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.Assets_withdraw_rail_icon_stripe {
+  background: #635bff;
+  color: #fff;
+}
+
+.Assets_withdraw_rail_icon_web3 {
+  background: #f6851b;
+  color: #fff;
+}
+
+.Assets_withdraw_rail_label {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.Assets_withdraw_rail_detail {
+  font-size: 12px;
+  color: var(--withdraw-muted);
+  margin-top: 1px;
+}
+
+/* Withdraw button */
+.Assets_withdraw_btn {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin: 4px 4px 0;
+  border: none;
+  border-radius: var(--withdraw-radius);
+  background: var(--withdraw-success);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  box-sizing: border-box;
+  width: calc(100% - 8px);
+}
+
+.Assets_withdraw_btn:hover { opacity: 0.9; }
+.Assets_withdraw_btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Status area */
+.Assets_withdraw_status_area {
+  padding: 0 4px;
+}
+
+.Assets_withdraw_status {
+  text-align: center;
+  padding: 14px 0;
+  font-size: 14px;
+}
+
+.Assets_withdraw_status_success {
+  color: var(--withdraw-success);
+}
+
+.Assets_withdraw_status_error {
+  color: var(--withdraw-danger);
+}
+
+.Assets_withdraw_status_pending {
+  color: var(--withdraw-muted);
+}
+
+/* Working state */
+.Assets_withdraw.Q_working .Assets_withdraw_btn {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  .Assets_withdraw:not(.Assets_light) {
+    --withdraw-bg: #1a1a2e;
+    --withdraw-text: #e0e0e0;
+    --withdraw-muted: #888;
+    --withdraw-border: #333;
+  }
+}
+
+.Assets_dark .Assets_withdraw {
+  --withdraw-bg: #1a1a2e;
+  --withdraw-text: #e0e0e0;
+  --withdraw-muted: #888;
+  --withdraw-border: #333;
+}

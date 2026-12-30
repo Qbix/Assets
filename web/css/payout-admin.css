@@ -1,0 +1,157 @@
+/* Assets/payout/admin — admin payout dashboard */
+
+.Assets_payout_admin {
+  --payout-bg: var(--Assets-color-surface, #fff);
+  --payout-text: var(--Assets-color-text, #222);
+  --payout-muted: var(--Assets-color-muted, #777);
+  --payout-accent: var(--Assets-color-accent, #4A90D9);
+  --payout-border: var(--Assets-color-border, #e0e0e0);
+  --payout-radius: var(--Assets-radius, 8px);
+  --payout-success: #2e7d32;
+  --payout-danger: #c62828;
+
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--payout-text);
+}
+
+.Assets_payout_header h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+/* Table */
+.Assets_payout_table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.Assets_payout_table th {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 2px solid var(--payout-border);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--payout-muted);
+}
+
+.Assets_payout_table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--payout-border);
+  vertical-align: middle;
+}
+
+.Assets_payout_name {
+  font-weight: 500;
+}
+
+.Assets_payout_balance {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.Assets_payout_methods {
+  font-size: 12px;
+  color: var(--payout-muted);
+  font-family: "SF Mono", "Fira Code", monospace;
+}
+
+.Assets_payout_amount_input {
+  width: 80px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--payout-border);
+  border-radius: var(--payout-radius);
+  font-size: 14px;
+  background: var(--payout-bg);
+  color: var(--payout-text);
+}
+
+.Assets_payout_amount_input:focus {
+  border-color: var(--payout-accent);
+  outline: none;
+}
+
+/* Hide number spinners */
+.Assets_payout_amount_input::-webkit-inner-spin-button,
+.Assets_payout_amount_input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.Assets_payout_amount_input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.Assets_payout_rail_select {
+  padding: 6px 8px;
+  border: 1.5px solid var(--payout-border);
+  border-radius: var(--payout-radius);
+  font-size: 13px;
+  background: var(--payout-bg);
+  color: var(--payout-text);
+}
+
+.Assets_payout_send_btn {
+  padding: 6px 16px;
+  border: none;
+  border-radius: var(--payout-radius);
+  background: var(--payout-success);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+.Assets_payout_send_btn:hover { opacity: 0.9; }
+.Assets_payout_send_btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Status */
+.Assets_payout_status_area {
+  margin-top: 12px;
+}
+
+.Assets_payout_status {
+  text-align: center;
+  padding: 12px;
+  font-size: 14px;
+  border-radius: var(--payout-radius);
+}
+
+.Assets_payout_status_success { color: var(--payout-success); }
+.Assets_payout_status_error { color: var(--payout-danger); }
+.Assets_payout_status_pending { color: var(--payout-muted); }
+
+.Assets_payout_loading,
+.Assets_payout_empty {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--payout-muted);
+  font-size: 14px;
+}
+
+.Assets_payout_error {
+  text-align: center;
+  padding: 16px;
+  color: var(--payout-danger);
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  .Assets_payout_admin:not(.Assets_light) {
+    --payout-bg: #1a1a2e;
+    --payout-text: #e0e0e0;
+    --payout-muted: #888;
+    --payout-border: #333;
+  }
+}
+
+.Assets_dark .Assets_payout_admin {
+  --payout-bg: #1a1a2e;
+  --payout-text: #e0e0e0;
+  --payout-muted: #888;
+  --payout-border: #333;
+}

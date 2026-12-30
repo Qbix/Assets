@@ -12,20 +12,16 @@
  * Assets/web3/spender/privateKey in local/app.json.
  *
  * Named "creditsWithdraw" (one segment), not "credits/withdraw" (two),
- * deliberately: every /action.php AJAX request's module/action gets
- * resolved by Q_ActionController::execute() by splitting the URL path
- * and keeping only the first two segments — a real, platform-level bug,
- * since anything beyond that (like "credits" + "withdraw" here) is
- * silently discarded, routing the request to a different, shorter
- * action instead of this one. Fixing that is a platform-core change;
- * this handler avoids it entirely by never having more than one segment
- * after the module to begin with. See /home/liubomyr/Qbix/workflow/web3-instruction.md
- * section 10 for the full story.
+ * deliberately: Q_ActionController::execute() splits the URL path and
+ * keeps only the first two segments — anything beyond that is silently
+ * discarded, routing to a different action. This handler avoids that
+ * by never having more than one segment after the module.
  *
  * @module Assets
  * @class HTTP Assets creditsWithdraw
  * @method POST
  * @param {Number} $params.credits Number of credits to withdraw
+ * @param {String} [$params.method] Preferred rail: 'web3' or 'stripe'
  */
 function Assets_creditsWithdraw_post($params = array())
 {
@@ -48,12 +44,8 @@ function Assets_creditsWithdraw_post($params = array())
 		));
 	}
 
-	// Fast-fail balance check (communityId null, matching every
-	// Assets_Credits::grant() call site elsewhere in the codebase). This is
-	// advisory only, to avoid an RPC round-trip for an obviously-insufficient
-	// balance — it is NOT what actually prevents a double withdrawal; that
-	// guarantee comes from Assets_Credits::spend()'s own row lock, used below
-	// *before* any on-chain send is attempted (see the TOCTOU note there).
+	// Fast-fail balance check. Advisory only — Assets_Credits::spend()'s
+	// row lock is the actual concurrency guard.
 	$balance = Assets_Credits::amount(null, $user->id);
 	if ($balance < $credits) {
 		throw new Q_Exception(array(
@@ -69,18 +61,19 @@ function Assets_creditsWithdraw_post($params = array())
 			'fieldpath' => "Assets/credits/exchange/$currency"
 		));
 	}
-	$payoutAmount = $credits / $exchange; // e.g. 100 credits / 10 rate = $10
+	$payoutAmount = $credits / $exchange;
 
-	// Determine payout rail. There is no static Users::xid() method anywhere
-	// in this codebase (confirmed) -- the real API is the instance method
-	// Users_User::getXid($platformApp), keyed "$platform_$appId" (here
-	// "web3_all", matching the wallet-login flow's own
-	// $user->setXid('web3_all', $walletAddress) call). The old line here
-	// would fatal ("Call to undefined method Users::xid()") on every single
-	// withdrawal request, before ever reaching any rail logic.
+	// --- Resolve payout method ---
 	$web3Xid = $user->getXid('web3_all');
-	// For Stripe: check if user has a Connect account
-	$stripeConnectId = null; // TODO: read from Users_ExternalTo or similar
+
+	// Stripe Connect: look up via Assets_Connected table
+	$stripeConnectId = null;
+	$connected = new Assets_Connected();
+	$connected->userId = $user->id;
+	$connected->payments = 'stripe';
+	if ($connected->retrieve()) {
+		$stripeConnectId = $connected->accountId;
+	}
 
 	$rail = null;
 	$payoutMethod = Q::ifset($req, 'method', null);
@@ -104,97 +97,121 @@ function Assets_creditsWithdraw_post($params = array())
 	$result = array('rail' => $rail);
 
 	if ($rail === 'web3') {
-		$tokenAddr = Q_Config::expect('Assets', 'credits', 'payout', 'web3', 'token');
-		$decimals = Q_Config::get('Assets', 'credits', 'payout', 'web3', 'decimals', 18);
-		$chainId = Q_Config::expect('Assets', 'credits', 'payout', 'web3', 'chainId');
-		$spenderKey = Q_Config::expect('Assets', 'web3', 'spender', 'privateKey');
-		$spenderAddr = Q_Config::expect('Assets', 'web3', 'spender', 'address');
-
-		// Convert to base units
-		$tokenAmount = bcmul((string)$payoutAmount, bcpow('10', (string)$decimals, 0), 0);
-
-		// Check payer (spender wallet) balance. Read-only, fail-fast: this
-		// doesn't touch the user's credits, so it's safe to do before anything
-		// mutates state.
-		$payerBalance = Users_Web3::execute(
-			'Assets/templates/ERC20', $tokenAddr, 'balanceOf',
-			array($spenderAddr), $chainId, false
-		);
-		if (bccomp($payerBalance, $tokenAmount) < 0) {
-			throw new Q_Exception(array(
-				'message' => "Payer account has insufficient token balance for this withdrawal"
-			));
-		}
-
-		/**
-		 * ------------------------------------------------------------------
-		 *   TOCTOU fix: debit credits BEFORE sending anything on-chain,
-		 *   not after.
-		 * ------------------------------------------------------------------
-		 * The on-chain send is irreversible and can't participate in a DB
-		 * transaction with the credits debit, so the two can never be made
-		 * perfectly atomic together. The previous order (send first, debit
-		 * after) meant the balance was only ever checked via an unlocked
-		 * read — two concurrent requests could both pass that check and
-		 * both trigger a real payout before either debit landed.
-		 *
-		 * Assets_Credits::spend() already takes a real row lock on the
-		 * user's credits stream and re-checks the balance *inside* that
-		 * lock, throwing Assets_Exception_NotEnoughCredits if it's not
-		 * enough — this is the actual concurrency guard. Running it first
-		 * means a second concurrent request can no longer reach the
-		 * on-chain send at all once the first has debited the balance.
-		 *
-		 * If the send itself then fails (insufficient payer liquidity that
-		 * changed between the check above and now, a reverted tx, an RPC
-		 * error, etc.), the credits are refunded via Assets_Credits::grant()
-		 * before the exception is allowed to propagate, so a failed payout
-		 * never silently costs the user their credits.
-		 */
-		Assets_Credits::spend(null, $credits, 'withdrawal', $user->id, array(
-			'rail' => $rail
-		));
-
-		set_time_limit(120);
-
-		try {
-			$txHash = Users_Web3::execute(
-				'Assets/templates/ERC20', $tokenAddr, 'transfer',
-				array($web3Xid, $tokenAmount),
-				$chainId, false, null, 0,
-				array('from' => $spenderAddr),
-				$spenderKey
-			);
-		} catch (Exception $e) {
-			Assets_Credits::grant(null, $credits, 'withdrawal_failed_refund', $user->id, array(
-				'rail' => $rail,
-				'error' => $e->getMessage()
-			));
-			throw $e;
-		}
-
-		$result['txHash'] = $txHash;
-		$result['amount'] = $payoutAmount;
-		$result['token'] = $tokenAddr;
-		$result['chainId'] = $chainId;
-		// Note: unlike before, the txHash isn't known until after spend()
-		// already ran (debiting has to happen first, see above), so it's
-		// no longer attached to that ledger row's own attributes — it's
-		// still returned to the caller in $result, and still traceable
-		// on-chain via the explorer regardless.
-
+		$result = _web3Payout($user, $credits, $payoutAmount, $web3Xid, $rail);
 	} elseif ($rail === 'stripe') {
-		// Stripe Transfer to the Connect account
-		// TODO: implement via Stripe API
-		// \Stripe\Transfer::create([
-		//     'amount' => (int)($payoutAmount * 100),
-		//     'currency' => strtolower($currency),
-		//     'destination' => $stripeConnectId
-		// ]);
-		throw new Q_Exception(array(
-			'message' => "Stripe payouts not yet implemented"
-		));
+		$result = _stripePayout($user, $credits, $payoutAmount, $currency, $stripeConnectId, $rail);
 	}
 
 	Q_Response::setSlot('result', $result);
+}
+
+/**
+ * Execute a web3 ERC-20 payout from the spender wallet to the user's
+ * wallet address. Credits are debited before the on-chain send (TOCTOU
+ * fix) and refunded if the send fails.
+ */
+function _web3Payout($user, $credits, $payoutAmount, $web3Xid, $rail)
+{
+	$tokenAddr = Q_Config::expect('Assets', 'credits', 'payout', 'web3', 'token');
+	$decimals = Q_Config::get('Assets', 'credits', 'payout', 'web3', 'decimals', 18);
+	$chainId = Q_Config::expect('Assets', 'credits', 'payout', 'web3', 'chainId');
+	$spenderKey = Q_Config::expect('Assets', 'web3', 'spender', 'privateKey');
+	$spenderAddr = Q_Config::expect('Assets', 'web3', 'spender', 'address');
+
+	$tokenAmount = bcmul((string)$payoutAmount, bcpow('10', (string)$decimals, 0), 0);
+
+	// Check payer balance (read-only, fail-fast)
+	$payerBalance = Users_Web3::execute(
+		'Assets/templates/ERC20', $tokenAddr, 'balanceOf',
+		array($spenderAddr), $chainId, false
+	);
+	if (bccomp($payerBalance, $tokenAmount) < 0) {
+		throw new Q_Exception(array(
+			'message' => "Payer account has insufficient token balance for this withdrawal"
+		));
+	}
+
+	// Debit credits BEFORE sending on-chain (TOCTOU fix).
+	// Assets_Credits::spend() row-locks the balance and re-checks inside
+	// the lock, so concurrent requests cannot both pass.
+	Assets_Credits::spend(null, $credits, 'withdrawal', $user->id, array(
+		'rail' => $rail
+	));
+
+	set_time_limit(120);
+
+	try {
+		$txHash = Users_Web3::execute(
+			'Assets/templates/ERC20', $tokenAddr, 'transfer',
+			array($web3Xid, $tokenAmount),
+			$chainId, false, null, 0,
+			array('from' => $spenderAddr),
+			$spenderKey
+		);
+	} catch (Exception $e) {
+		// Refund credits on send failure
+		Assets_Credits::grant(null, $credits, 'withdrawal_failed_refund', $user->id, array(
+			'rail' => $rail,
+			'error' => $e->getMessage()
+		));
+		throw $e;
+	}
+
+	return array(
+		'rail' => $rail,
+		'txHash' => $txHash,
+		'amount' => $payoutAmount,
+		'token' => $tokenAddr,
+		'chainId' => $chainId
+	);
+}
+
+/**
+ * Execute a Stripe payout via Transfer API to the user's Connect account.
+ * Credits are debited before the Stripe call and refunded if it fails.
+ */
+function _stripePayout($user, $credits, $payoutAmount, $currency, $stripeConnectId, $rail)
+{
+	$stripeSecretKey = Q_Config::expect('Assets', 'payments', 'stripe', 'secret');
+
+	// Debit credits first (same TOCTOU pattern as web3)
+	Assets_Credits::spend(null, $credits, 'withdrawal', $user->id, array(
+		'rail' => $rail,
+		'stripeConnectId' => $stripeConnectId
+	));
+
+	try {
+		// Stripe expects amounts in smallest currency unit (cents for USD)
+		$amountCents = (int)round($payoutAmount * 100);
+
+		\Stripe\Stripe::setApiKey($stripeSecretKey);
+		$transfer = \Stripe\Transfer::create(array(
+			'amount' => $amountCents,
+			'currency' => strtolower($currency),
+			'destination' => $stripeConnectId,
+			'description' => "Credit withdrawal: $credits credits",
+			'metadata' => array(
+				'userId' => $user->id,
+				'credits' => $credits,
+				'exchangeRate' => Q_Config::get(
+					'Assets', 'credits', 'exchange', $currency, null
+				)
+			)
+		));
+	} catch (Exception $e) {
+		// Refund credits on Stripe failure
+		Assets_Credits::grant(null, $credits, 'withdrawal_failed_refund', $user->id, array(
+			'rail' => $rail,
+			'error' => $e->getMessage()
+		));
+		throw $e;
+	}
+
+	return array(
+		'rail' => $rail,
+		'transferId' => $transfer->id,
+		'amount' => $payoutAmount,
+		'currency' => $currency,
+		'stripeConnectId' => $stripeConnectId
+	);
 }
